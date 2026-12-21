@@ -1,0 +1,18 @@
+# Data and local warehouses (never commit raw data or secrets)
+data/
+warehouse/
+.env
+*.duckdb
+*.duckdb.wal
+
+# dbt build artifacts
+target/
+dbt_packages/
+logs/
+prod_artifacts/
+
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

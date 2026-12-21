@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: olist_raw
+    description: "Raw Olist Brazilian E-Commerce tables loaded from official CSVs."
+    schema: raw
+    tables:
+      - name: olist_orders_dataset
+        description: "Core order header table (one row per order)."
+        loaded_at_field: order_purchase_timestamp
+      - name: olist_order_items_dataset
+        description: "Order line items (one row per item per order)."
+      - name: olist_order_payments_dataset
+        description: "Payment installments and methods per order."
+      - name: olist_order_reviews_dataset
+        description: "Customer satisfaction scores (1-5) and review comments."
+      - name: olist_customers_dataset
+        description: "Customer order-level IDs mapped to customer_unique_id and location."
+      - name: olist_products_dataset
+        description: "Product catalog with Portuguese category names and dimensions."
+      - name: olist_sellers_dataset
+        description: "Marketplace seller IDs and Brazilian city/state locations."
+      - name: olist_geolocation_dataset
+        description: "Brazilian zip code prefixes with latitude/longitude coordinates."

@@ -1,0 +1,17 @@
+olist_ecommerce:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: warehouse/olist_dev.duckdb
+      schema: main
+      threads: 4
+    prod:
+      type: postgres
+      host: "{{ env_var('OLIST_PG_HOST', 'localhost') }}"
+      port: "{{ env_var('OLIST_PG_PORT', '5432') | as_number }}"
+      user: "{{ env_var('OLIST_PG_USER', 'olist') }}"
+      pass: "{{ env_var('OLIST_PG_PASSWORD', 'olist_dev_local') }}"
+      dbname: "{{ env_var('OLIST_PG_DB', 'olist_prod') }}"
+      schema: analytics
+      threads: 4

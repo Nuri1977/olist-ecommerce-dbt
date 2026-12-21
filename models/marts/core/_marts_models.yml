@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: "One row per Olist e-commerce order with item totals, payments, review scores, and delivery SLA status."
+    columns:
+      - name: order_id
+        description: "Primary key for each order."
+        tests:
+          - unique
+          - not_null
+      - name: order_status
+        description: "Lifecycle status of the order."
+        tests:
+          - not_null
+  - name: dim_customers
+    description: "Deduplicated customer dimension keyed by customer_unique_id with lifetime spend and order count."
+    columns:
+      - name: customer_unique_id
+        description: "True cross-order customer identifier."
+        tests:
+          - unique
+          - not_null
+  - name: dim_products
+    description: "Product catalog dimension with English translated categories and sales rollups."
+    columns:
+      - name: product_id
+        description: "Primary key for each product."
+        tests:
+          - unique
+          - not_null
