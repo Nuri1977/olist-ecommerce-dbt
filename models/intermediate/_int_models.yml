@@ -1,0 +1,15 @@
+# Lesson 09: Generic Data Tests proving 1-row-per-order grain on int_order_payments_pivoted
+
+version: 2
+
+models:
+  - name: int_order_payments_pivoted
+    description: "Pivoted order payments guaranteed unique at 1 row per order_id (99,440 orders)."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: total_payment_brl
+        data_tests:
+          - not_null
