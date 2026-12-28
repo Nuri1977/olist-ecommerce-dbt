@@ -1,0 +1,18 @@
+# Lesson 14: dbt Groups — Organizing Domain Ownership Across the Olist DAG
+# Official docs (v1.12): https://docs.getdbt.com/docs/build/groups
+
+groups:
+  - name: core_commerce
+    owner:
+      name: "Core Commerce Analytics Team"
+      email: "commerce-analytics@olist-demo.example"
+
+  - name: logistics
+    owner:
+      name: "Fulfillment & Carrier SLA Team"
+      email: "logistics-ops@olist-demo.example"
+
+  - name: customer_experience
+    owner:
+      name: "Customer Reviews & Retention Team"
+      email: "cx-insights@olist-demo.example"
