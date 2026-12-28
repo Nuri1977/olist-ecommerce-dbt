@@ -1,31 +1,71 @@
-version: 2
+# Lesson 15: Core Star-Schema Marts Properties & dbt v1.12 Data Tests
+# Official docs: https://docs.getdbt.com/best-practices/how-we-structure/4-marts
 
 models:
   - name: fct_orders
-    description: "One row per Olist e-commerce order with item totals, payments, review scores, and delivery SLA status."
+    description: "One row per Olist e-commerce order with item totals, pivoted payments, review scores, IBGE region, and delivery SLA bucket."
     columns:
       - name: order_id
         description: "Primary key for each order."
-        tests:
+        data_tests:
           - unique
           - not_null
       - name: order_status
-        description: "Lifecycle status of the order."
-        tests:
+        description: '{{ doc("order_status") }}'
+        data_tests:
           - not_null
+      - name: delivery_sla_bucket
+        description: "Operational delivery SLA classification produced by delivery_status_bucket macro."
+        data_tests:
+          - not_null
+
+  - name: fct_order_items
+    description: "Line-item grain fact table (order_id + order_item_id) enriched with English product category and delivery SLA bucket."
+    columns:
+      - name: order_id
+        description: "Foreign key to fct_orders."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: product_id
+        description: "Foreign key to dim_products."
+        data_tests:
+          - not_null
+      - name: seller_id
+        description: "Foreign key to dim_sellers."
+        data_tests:
+          - not_null
+
   - name: dim_customers
-    description: "Deduplicated customer dimension keyed by customer_unique_id with lifetime spend and order count."
+    description: '{{ doc("customer_identity") }}'
     columns:
       - name: customer_unique_id
-        description: "True cross-order customer identifier."
-        tests:
+        description: "True cross-order customer identifier (deduplicated from per-order customer_id)."
+        data_tests:
           - unique
           - not_null
+
   - name: dim_products
     description: "Product catalog dimension with English translated categories and sales rollups."
     columns:
       - name: product_id
         description: "Primary key for each product."
-        tests:
+        data_tests:
           - unique
+          - not_null
+
+  - name: dim_sellers
+    description: "Active Olist seller dimension powered by sellers_snapshot (dbt_valid_to is null) and br_state_regions."
+    columns:
+      - name: seller_id
+        description: "Primary key for each active seller."
+        data_tests:
+          - unique
+          - not_null
+      - name: seller_region
+        description: "Brazilian IBGE geographic region (Southeast, South, Northeast, Center-West, North)."
+        data_tests:
           - not_null

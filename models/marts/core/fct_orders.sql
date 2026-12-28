@@ -1,3 +1,7 @@
+-- Lesson 15: Core Mart Fact Table — fct_orders (Materialized as TABLE via dbt_project.yml)
+-- One row per Olist order combining staging views, ephemeral int_order_reviews_agg,
+-- pivoted payments, and Brazilian IBGE region lookups.
+
 with orders as (
     select * from {{ ref('stg_orders') }}
 ),
@@ -17,16 +21,18 @@ payments as (
 ),
 
 reviews as (
-    select
-        order_id,
-        avg(review_score) as avg_review_score,
-        count(*) as review_count
-    from {{ ref('stg_order_reviews') }}
-    group by 1
+    select * from {{ ref('int_order_reviews_agg') }}
 ),
 
 customers as (
     select * from {{ ref('stg_customers') }}
+),
+
+regions as (
+    select
+        state_code,
+        region_name
+    from {{ ref('br_state_regions') }}
 )
 
 select
@@ -34,27 +40,25 @@ select
     c.customer_unique_id,
     c.customer_city,
     c.customer_state,
+    coalesce(rg.region_name, 'Unknown') as customer_region,
     o.order_status,
     o.order_purchased_at,
     o.order_approved_at,
     o.delivered_to_customer_at,
     o.estimated_delivery_at,
-    case
-        when o.delivered_to_customer_at is not null
-         and o.estimated_delivery_at is not null
-         and o.delivered_to_customer_at > o.estimated_delivery_at
-        then true
-        else false
-    end as is_late_delivery,
+    o.is_late_delivery,
+    o.delivery_sla_bucket,
     coalesce(i.item_count, 0) as item_count,
     coalesce(i.items_subtotal_brl, 0) as items_subtotal_brl,
     coalesce(i.freight_total_brl, 0) as freight_total_brl,
     coalesce(p.total_payment_brl, 0) as total_payment_brl,
     coalesce(p.credit_card_brl, 0) as credit_card_brl,
     coalesce(p.boleto_brl, 0) as boleto_brl,
+    coalesce(p.uses_voucher, false) as uses_voucher,
     r.avg_review_score
 from orders o
 left join customers c on o.customer_id = c.customer_id
+left join regions rg on c.customer_state = rg.state_code
 left join items i on o.order_id = i.order_id
 left join payments p on o.order_id = p.order_id
 left join reviews r on o.order_id = r.order_id
