@@ -4,12 +4,16 @@ version: 2
 
 models:
   - name: int_order_payments_pivoted
-    description: "Pivoted order payments guaranteed unique at 1 row per order_id (99,440 orders)."
+    description: '{{ doc("payment_fanout") }}'
     columns:
       - name: order_id
+        description: "Unique order key guaranteed 1 row per order across all 99,440 paid orders."
         data_tests:
           - unique
           - not_null
       - name: total_payment_brl
+        description: "Total BRL settled across all payment methods (credit_card + boleto + voucher + debit_card)."
         data_tests:
           - not_null
+      - name: uses_voucher
+        description: "Boolean flag: TRUE if at least one payment installment used a promotional voucher (3,866 orders)."
