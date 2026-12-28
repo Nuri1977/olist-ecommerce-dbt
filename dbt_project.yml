@@ -42,3 +42,11 @@ models:
       +materialized: table
       +schema: marts
       +tags: ["marts"]
+      +post-hook:
+        - "{{ optimize_mart_table() }}"
+
+# Lesson 18: Project-level run hooks (fire automatically on every dbt run / build)
+on-run-start:
+  - "{{ log_run_audit(stage='on_run_start') }}"
+on-run-end:
+  - "{{ log_run_audit(stage='on_run_end') }}"
