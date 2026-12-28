@@ -1,0 +1,28 @@
+# Lesson 17: Ops Incremental Marts Properties & dbt v1.12 Data Tests
+
+models:
+  - name: agg_daily_category_sales
+    description: "Daily GMV and volume rollup by English product category built with incremental_strategy='delete+insert'."
+    columns:
+      - name: daily_category_key
+        description: "Composite primary key (order_date | product_category_en)."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_date
+        description: "Calendar purchase date."
+        data_tests:
+          - not_null
+
+  - name: agg_seller_delivery_sla
+    description: "Seller-level on-time delivery SLA rate, severely-late count, review score, and GMV built with incremental_strategy='merge'."
+    columns:
+      - name: seller_id
+        description: "Primary key for each active seller."
+        data_tests:
+          - unique
+          - not_null
+      - name: seller_region
+        description: "Brazilian IBGE region."
+        data_tests:
+          - not_null
