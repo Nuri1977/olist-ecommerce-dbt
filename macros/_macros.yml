@@ -1,0 +1,41 @@
+# Lesson 13: Documenting Macros in YAML (dbt v1.12)
+# Official docs: https://docs.getdbt.com/reference/macro-properties
+
+macros:
+  - name: delivery_status_bucket
+    description: >
+      Classifies an order's actual delivery timestamp against its promised
+      estimated delivery timestamp into 5 operational SLA buckets:
+      undelivered, on_time_or_early, late_1_to_3_days, late_4_to_7_days,
+      and severely_late_8_plus_days.
+    arguments:
+      - name: delivered_col
+        type: string
+        description: "Column or SQL expression for the actual customer delivery timestamp."
+      - name: estimated_col
+        type: string
+        description: "Column or SQL expression for the promised estimated delivery timestamp."
+
+  - name: brl_cents_to_decimal
+    description: >
+      Converts integer Brazilian Real centavos (cents) into an exact fixed-precision
+      NUMERIC(12, scale) decimal value without IEEE-754 floating-point drift.
+    arguments:
+      - name: column_name
+        type: string
+        description: "Source column holding integer centavos."
+      - name: scale
+        type: integer
+        description: "Decimal places to retain (defaults to 2)."
+
+  - name: brl_amount
+    description: >
+      Standardizes Brazilian Real (BRL) decimal columns to exact NUMERIC(12, scale)
+      across DuckDB dev and Databricks prod.
+    arguments:
+      - name: column_name
+        type: string
+        description: "Source decimal/numeric column in BRL."
+      - name: scale
+        type: integer
+        description: "Decimal places to retain (defaults to 2)."
