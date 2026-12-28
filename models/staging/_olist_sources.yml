@@ -1,24 +1,50 @@
+# Lesson 05: Declaring All 8 Raw Olist Tables as Official dbt Sources + Source Freshness
+# Official docs (v1.12):
+#   https://docs.getdbt.com/docs/build/sources
+#   https://docs.getdbt.com/docs/deploy/source-freshness
+
 version: 2
 
 sources:
   - name: olist_raw
-    description: "Raw Olist Brazilian E-Commerce tables loaded from official CSVs."
+    description: "Raw Olist Brazilian E-Commerce tables loaded untouched into the raw schema (1,544,319 rows across 8 tables)."
     schema: raw
     tables:
       - name: olist_orders_dataset
-        description: "Core order header table (one row per order)."
-        loaded_at_field: order_purchase_timestamp
+        description: "Core order header table (92,909 rows through 2018-07-31; Aug 2018 held back for Lesson 16 incremental models)."
+        config:
+          loaded_at_field: "CAST(order_purchase_timestamp AS TIMESTAMP)"
+          freshness:
+            warn_after: { count: 3650, period: day }
+            error_after: { count: 4000, period: day }
+
       - name: olist_order_items_dataset
-        description: "Order line items (one row per item per order)."
+        description: "Order line items (112,650 rows; composite grain: order_id + order_item_id with item price & freight_value)."
+        config:
+          loaded_at_field: "CAST(shipping_limit_date AS TIMESTAMP)"
+          freshness:
+            warn_after: { count: 3650, period: day }
+            error_after: { count: 4000, period: day }
+
       - name: olist_order_payments_dataset
-        description: "Payment installments and methods per order."
+        description: "Payment installments and methods per order (103,886 rows across 99,440 orders — 4,446 multi-payment rows)."
+
       - name: olist_order_reviews_dataset
-        description: "Customer satisfaction scores (1-5) and review comments."
+        description: "Customer satisfaction scores (1-5) and Portuguese review comments (99,224 rows)."
+        config:
+          loaded_at_field: "CAST(review_creation_date AS TIMESTAMP)"
+          freshness:
+            warn_after: { count: 3650, period: day }
+            error_after: { count: 4000, period: day }
+
       - name: olist_customers_dataset
-        description: "Customer order-level IDs mapped to customer_unique_id and location."
+        description: "Customer order-level IDs (99,441 customer_id) mapped to real humans (96,096 customer_unique_id) and city/state."
+
       - name: olist_products_dataset
-        description: "Product catalog with Portuguese category names and dimensions."
+        description: "Product catalog (32,951 rows) with Portuguese category names (610 NULLs) and physical dimensions."
+
       - name: olist_sellers_dataset
-        description: "Marketplace seller IDs and Brazilian city/state locations."
+        description: "Marketplace seller directory (3,095 rows) with Brazilian zip prefix, city, and state."
+
       - name: olist_geolocation_dataset
-        description: "Brazilian zip code prefixes with latitude/longitude coordinates."
+        description: "Brazilian zip code prefixes with latitude/longitude coordinates (1,000,163 rows; ~52x duplicates per zip prefix)."
