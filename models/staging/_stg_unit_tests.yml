@@ -1,0 +1,46 @@
+# Lesson 10: dbt v1.12 Unit Tests for stg_orders
+# Proves is_late_delivery (on-time, late, and NULL-safe canceled) + order_status normalization
+# using deterministic mock inputs before touching a single real warehouse row!
+
+unit_tests:
+  - name: test_stg_orders_late_delivery_and_status_normalization
+    description: "Verify on-time, late, and NULL-safe canceled orders produce exact expected is_late_delivery flags."
+    model: stg_orders
+    given:
+      - input: source('olist_raw', 'olist_orders_dataset')
+        rows:
+          - {
+              order_id: 'ord_on_time',
+              customer_id: 'cust_1',
+              order_status: 'delivered',
+              order_purchase_timestamp: '2018-05-01 10:00:00',
+              order_approved_at: '2018-05-01 10:15:00',
+              order_delivered_carrier_date: '2018-05-03 14:00:00',
+              order_delivered_customer_date: '2018-05-08 12:00:00',
+              order_estimated_delivery_date: '2018-05-10 00:00:00'
+            }
+          - {
+              order_id: 'ord_late',
+              customer_id: 'cust_2',
+              order_status: 'DELIVERED ',
+              order_purchase_timestamp: '2018-05-01 10:00:00',
+              order_approved_at: '2018-05-01 10:15:00',
+              order_delivered_carrier_date: '2018-05-03 14:00:00',
+              order_delivered_customer_date: '2018-05-13 18:30:00',
+              order_estimated_delivery_date: '2018-05-10 00:00:00'
+            }
+          - {
+              order_id: 'ord_canceled_null_delivery',
+              customer_id: 'cust_3',
+              order_status: '  CANCELED ',
+              order_purchase_timestamp: '2018-05-02 09:00:00',
+              order_approved_at: null,
+              order_delivered_carrier_date: null,
+              order_delivered_customer_date: null,
+              order_estimated_delivery_date: '2018-05-12 00:00:00'
+            }
+    expect:
+      rows:
+        - { order_id: 'ord_on_time', order_status: 'delivered', is_late_delivery: false }
+        - { order_id: 'ord_late', order_status: 'delivered', is_late_delivery: true }
+        - { order_id: 'ord_canceled_null_delivery', order_status: 'canceled', is_late_delivery: false }
