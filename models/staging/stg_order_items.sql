@@ -13,9 +13,9 @@ cleaned as (
         product_id,
         seller_id,
         cast(shipping_limit_date as timestamp) as shipping_limit_at,
-        cast(price as numeric(12, 2)) as item_price_brl,
-        cast(freight_value as numeric(12, 2)) as freight_value_brl,
-        cast(price as numeric(12, 2)) + cast(freight_value as numeric(12, 2)) as total_item_amount_brl
+        {{ brl_amount('price') }} as item_price_brl,
+        {{ brl_amount('freight_value') }} as freight_value_brl,
+        {{ brl_amount('price') }} + {{ brl_amount('freight_value') }} as total_item_amount_brl
     from source
 )
 

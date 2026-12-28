@@ -21,7 +21,8 @@ cleaned as (
              and cast(order_delivered_customer_date as timestamp) > cast(order_estimated_delivery_date as timestamp)
             then true
             else false
-        end as is_late_delivery
+        end as is_late_delivery,
+        {{ delivery_status_bucket('order_delivered_customer_date', 'order_estimated_delivery_date') }} as delivery_sla_bucket
     from source
 )
 
