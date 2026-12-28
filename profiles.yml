@@ -7,11 +7,10 @@ olist_ecommerce:
       schema: main
       threads: 4
     prod:
-      type: postgres
-      host: "{{ env_var('OLIST_PG_HOST', 'localhost') }}"
-      port: "{{ env_var('OLIST_PG_PORT', '5432') | as_number }}"
-      user: "{{ env_var('OLIST_PG_USER', 'olist') }}"
-      pass: "{{ env_var('OLIST_PG_PASSWORD', 'olist_dev_local') }}"
-      dbname: "{{ env_var('OLIST_PG_DB', 'olist_prod') }}"
-      schema: analytics
+      type: databricks
+      catalog: "{{ env_var('DATABRICKS_CATALOG', 'workspace') }}"
+      schema: "{{ env_var('DATABRICKS_SCHEMA', 'olist_analytics') }}"
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
       threads: 4
