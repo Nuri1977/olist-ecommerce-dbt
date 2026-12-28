@@ -1,9 +1,14 @@
+# Lesson 05: Core dbt_project.yml & Layered Folder Architecture
+# Official docs (v1.12): https://docs.getdbt.com/docs/build/projects
+
 name: 'olist_ecommerce'
 version: '1.0.0'
 config-version: 2
 
+# MUST match the top-level profile name in profiles.yml character-for-character
 profile: 'olist_ecommerce'
 
+# Standard dbt resource paths
 model-paths: ["models"]
 analysis-paths: ["analyses"]
 test-paths: ["tests"]
@@ -11,18 +16,29 @@ seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 
+# Folders removed when running `dbt clean`
 clean-targets:
   - "target"
   - "dbt_packages"
 
+# Seed configuration (small version-controlled lookup tables)
+seeds:
+  olist_ecommerce:
+    +schema: seeds
+    +tags: ["seeds"]
+
+# Layered model architecture: staging (views) -> intermediate (views) -> marts (tables)
 models:
   olist_ecommerce:
     staging:
       +materialized: view
       +schema: staging
+      +tags: ["staging"]
     intermediate:
       +materialized: view
       +schema: intermediate
+      +tags: ["intermediate"]
     marts:
       +materialized: table
       +schema: marts
+      +tags: ["marts"]
