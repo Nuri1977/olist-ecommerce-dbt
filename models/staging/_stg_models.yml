@@ -8,10 +8,12 @@ models:
     description: "Cleaned 1-to-1 Olist order headers (92,909 rows through 2018-07-31)."
     columns:
       - name: order_id
+        description: "Primary key uniquely identifying each Olist order."
         data_tests:
           - unique
           - not_null
       - name: customer_id
+        description: '{{ doc("customer_identity") }}'
         data_tests:
           - not_null
           - relationships:
@@ -19,11 +21,14 @@ models:
                 to: ref('stg_customers')
                 field: customer_id
       - name: order_status
+        description: '{{ doc("order_status") }}'
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ['delivered', 'shipped', 'canceled', 'unavailable', 'invoiced', 'processing', 'created', 'approved']
+      - name: is_late_delivery
+        description: "NULL-safe boolean flag: TRUE when delivered_to_customer_at > estimated_delivery_at (7,167 late orders)."
 
   - name: stg_order_items
     description: "Cleaned Olist line items (112,650 rows; composite grain: order_id + order_item_id)."
