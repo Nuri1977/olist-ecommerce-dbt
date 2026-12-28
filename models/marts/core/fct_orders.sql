@@ -1,9 +1,25 @@
--- Lesson 15: Core Mart Fact Table — fct_orders (Materialized as TABLE via dbt_project.yml)
--- One row per Olist order combining staging views, ephemeral int_order_reviews_agg,
--- pivoted payments, and Brazilian IBGE region lookups.
+-- Lesson 16: Incremental Core Mart Fact Table — fct_orders
+-- Official docs (v1.12): https://docs.getdbt.com/docs/build/incremental-models
+-- Initial build (--full-refresh): loads all historical orders (92,909 pre-Aug 2018 rows).
+-- Subsequent runs: is_incremental() filters ONLY newly arrived orders (e.g. +6,532 Aug 2018 batch)!
+
+{{
+    config(
+        materialized='incremental',
+        unique_key='order_id',
+        on_schema_change='append_new_columns'
+    )
+}}
 
 with orders as (
     select * from {{ ref('stg_orders') }}
+    {% if is_incremental() %}
+    -- Process only orders newer than the latest timestamp already persisted in {{ this }}
+    where order_purchased_at > (
+        select coalesce(max(order_purchased_at), timestamp '1900-01-01')
+        from {{ this }}
+    )
+    {% endif %}
 ),
 
 items as (
