@@ -1,9 +1,9 @@
-"""Download the real Olist Brazilian E-Commerce CSVs and load DuckDB (dev) + optional Postgres (prod).
+"""Download the real Olist Brazilian E-Commerce CSVs and load DuckDB (dev) + optional Databricks Free Edition (prod).
 
 Usage:
   python3 scripts/download_data.py                 # download CSVs + load dev DuckDB (2016-09..2018-07)
-  python3 scripts/download_data.py --include-aug   # also load held-back 2018-08 batch (Episode 18 incremental)
-  python3 scripts/download_data.py --postgres      # also load Postgres prod database (uses OLIST_PG_* env vars)
+  python3 scripts/download_data.py --include-aug   # also load held-back 2018-08 batch (Lesson 16 incremental)
+  python3 scripts/download_data.py --databricks    # also load Databricks Free Edition Unity Catalog (uses DATABRICKS_* env vars)
 """
 import argparse
 import os
@@ -36,6 +36,7 @@ DUCKDB_PATH = ROOT / "warehouse" / "olist_dev.duckdb"
 
 
 def download_all() -> None:
+    """Download all 8 Olist raw CSVs plus the Portuguese->English category translation seed."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     SEEDS_DIR.mkdir(parents=True, exist_ok=True)
     for _, fname in RAW_TABLES:
@@ -50,9 +51,15 @@ def download_all() -> None:
 
 
 def load_duckdb(include_aug: bool = False) -> None:
+    """Load all 8 raw Olist tables into local DuckDB (warehouse/olist_dev.duckdb).
+
+    By default, holds back August 2018 orders so Lesson 16 can demonstrate a real
+    incremental load batch with dbt's is_incremental() macro.
+    """
     DUCKDB_PATH.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(DUCKDB_PATH))
     con.execute("CREATE SCHEMA IF NOT EXISTS raw;")
+    total_rows = 0
     for table, fname in RAW_TABLES:
         csv_path = (DATA_DIR / fname).as_posix()
         if table == "olist_orders_dataset" and not include_aug:
@@ -73,73 +80,78 @@ def load_duckdb(include_aug: bool = False) -> None:
                 """
             )
         cnt = con.execute(f"SELECT COUNT(*) FROM raw.{table}").fetchone()[0]
+        total_rows += cnt
         print(f"  DuckDB raw.{table:<32s} -> {cnt:>10,d} rows")
+    print(f"  {'TOTAL (8 raw tables)':<39s} -> {total_rows:>10,d} rows")
     con.close()
 
 
-def load_postgres(include_aug: bool = False) -> None:
-    import psycopg2
+def load_databricks(include_aug: bool = False, batch_size: int = 5000) -> None:
+    """Load all 8 raw Olist tables into Databricks Free Edition Unity Catalog (raw schema).
 
-    conn = psycopg2.connect(
-        host=os.environ.get("OLIST_PG_HOST", "localhost"),
-        port=int(os.environ.get("OLIST_PG_PORT", "5432")),
-        dbname=os.environ.get("OLIST_PG_DB", "olist_prod"),
-        user=os.environ.get("OLIST_PG_USER", "olist"),
-        password=os.environ.get("OLIST_PG_PASSWORD", "olist_dev_local"),
-    )
-    conn.autocommit = True
-    cur = conn.cursor()
-    cur.execute("CREATE SCHEMA IF NOT EXISTS raw;")
+    Reads credentials exclusively from environment variables (never hardcoded):
+      DATABRICKS_HOST, DATABRICKS_HTTP_PATH, DATABRICKS_TOKEN, DATABRICKS_CATALOG
+    """
+    from databricks import sql as dbsql
 
-    # Use DuckDB to read CSVs cleanly and stream via Postgres COPY
+    host = os.environ["DATABRICKS_HOST"]
+    http_path = os.environ["DATABRICKS_HTTP_PATH"]
+    token = os.environ["DATABRICKS_TOKEN"]
+    catalog = os.environ.get("DATABRICKS_CATALOG", "workspace")
+
     dcon = duckdb.connect(str(DUCKDB_PATH), read_only=True)
-    for table, _ in RAW_TABLES:
-        cols = dcon.execute(f"DESCRIBE raw.{table}").fetchall()
-        pg_type_map = {
-            "BIGINT": "BIGINT",
-            "INTEGER": "INTEGER",
-            "DOUBLE": "DOUBLE PRECISION",
-            "TIMESTAMP": "TIMESTAMP",
-            "DATE": "DATE",
-            "BOOLEAN": "BOOLEAN",
-        }
-        col_defs = ", ".join(
-            f'"{name}" {pg_type_map.get(dtype.upper(), "TEXT")}'
-            for name, dtype, *_ in cols
-        )
-        cur.execute(f"DROP TABLE IF EXISTS raw.{table} CASCADE;")
-        cur.execute(f"CREATE TABLE raw.{table} ({col_defs});")
+    type_map = {
+        "BIGINT": "BIGINT",
+        "INTEGER": "INT",
+        "DOUBLE": "DOUBLE",
+        "TIMESTAMP": "TIMESTAMP",
+        "DATE": "DATE",
+        "BOOLEAN": "BOOLEAN",
+    }
 
-        tmp_csv = DATA_DIR / f"_{table}_pg.csv"
-        dcon.execute(
-            f"COPY (SELECT * FROM raw.{table}) TO '{tmp_csv.as_posix()}' (HEADER, FORMAT CSV);"
-        )
-        with open(tmp_csv, "r", encoding="utf-8") as fh:
-            cur.copy_expert(
-                f"COPY raw.{table} FROM STDIN WITH (FORMAT CSV, HEADER TRUE)", fh
-            )
-        tmp_csv.unlink(missing_ok=True)
-        cur.execute(f"SELECT COUNT(*) FROM raw.{table};")
-        cnt = cur.fetchone()[0]
-        print(f"  Postgres raw.{table:<30s} -> {cnt:>10,d} rows")
+    with dbsql.connect(server_hostname=host, http_path=http_path, access_token=token) as conn:
+        with conn.cursor() as cur:
+            cur.execute(f"CREATE SCHEMA IF NOT EXISTS `{catalog}`.raw")
+            for table, _ in RAW_TABLES:
+                cols = dcon.execute(f"DESCRIBE raw.{table}").fetchall()
+                col_defs = ", ".join(
+                    f"`{name}` {type_map.get(dtype.upper(), 'STRING')}"
+                    for name, dtype, *_ in cols
+                )
+                fqn = f"`{catalog}`.raw.`{table}`"
+                cur.execute(f"DROP TABLE IF EXISTS {fqn}")
+                cur.execute(f"CREATE TABLE {fqn} ({col_defs}) USING DELTA")
+
+                rows = dcon.execute(f"SELECT * FROM raw.{table}").fetchall()
+                placeholders = ", ".join(["%s"] * len(cols))
+                insert_sql = f"INSERT INTO {fqn} VALUES ({placeholders})"
+                for i in range(0, len(rows), batch_size):
+                    cur.executemany(insert_sql, rows[i : i + batch_size])
+                print(f"  Databricks {fqn:<42s} -> {len(rows):>10,d} rows")
 
     dcon.close()
-    cur.close()
-    conn.close()
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--include-aug", action="store_true", help="Include 2018-08 orders batch")
-    ap.add_argument("--postgres", action="store_true", help="Also load Postgres prod database")
+    ap.add_argument(
+        "--include-aug",
+        action="store_true",
+        help="Include held-back 2018-08 orders batch (used in Lesson 16 incremental models)",
+    )
+    ap.add_argument(
+        "--databricks",
+        action="store_true",
+        help="Also load Databricks Free Edition Unity Catalog (uses DATABRICKS_* env vars)",
+    )
     args = ap.parse_args()
 
     download_all()
     print(f"\nLoading DuckDB ({DUCKDB_PATH}) ...")
     load_duckdb(include_aug=args.include_aug)
-    if args.postgres:
-        print("\nLoading Postgres (raw schema) ...")
-        load_postgres(include_aug=args.include_aug)
+    if args.databricks:
+        print("\nLoading Databricks Free Edition (raw schema) ...")
+        load_databricks(include_aug=args.include_aug)
     print("\nDone!")
 
 
