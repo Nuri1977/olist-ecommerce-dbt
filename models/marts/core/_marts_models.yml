@@ -20,8 +20,13 @@ models:
           - not_null
 
   - name: fct_order_items
-    description: "Line-item grain fact table (order_id + order_item_id) enriched with English product category and delivery SLA bucket."
+    description: "Line-item grain fact table (order_id + order_item_id) keyed by dbt_utils order_item_sk and enriched with English product category and delivery SLA bucket."
     columns:
+      - name: order_item_sk
+        description: "Deterministic MD5 surrogate key generated via dbt_utils.generate_surrogate_key(['order_id', 'order_item_id'])."
+        data_tests:
+          - unique
+          - not_null
       - name: order_id
         description: "Foreign key to fct_orders."
         data_tests:

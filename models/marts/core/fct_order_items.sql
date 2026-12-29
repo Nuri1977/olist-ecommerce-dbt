@@ -1,5 +1,5 @@
--- Lesson 15: Core Mart Fact Table — fct_order_items (Materialized as TABLE)
--- Composite grain: (order_id, order_item_id) — 112,650 Olist line items with English categories & SLA buckets.
+-- Lesson 19: Core Mart Fact Table — fct_order_items (with dbt_utils surrogate key + var() filter)
+-- Composite grain: (order_id, order_item_id) hashed into deterministic order_item_sk!
 
 with items as (
     select * from {{ ref('stg_order_items') }}
@@ -14,6 +14,7 @@ orders as (
         is_late_delivery,
         delivery_sla_bucket
     from {{ ref('stg_orders') }}
+    where order_purchased_at >= timestamp '{{ var("min_order_date") }}'
 ),
 
 products as (
@@ -24,6 +25,7 @@ products as (
 )
 
 select
+    {{ dbt_utils.generate_surrogate_key(['i.order_id', 'i.order_item_id']) }} as order_item_sk,
     i.order_id,
     i.order_item_id,
     i.product_id,
