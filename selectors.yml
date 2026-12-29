@@ -1,0 +1,29 @@
+# Lesson 23: Reusable YAML Selectors, Graph Operators & State-Aware Slim CI
+# Official docs (v1.12):
+#   - https://docs.getdbt.com/reference/node-selection/yaml-selectors
+#   - https://docs.getdbt.com/reference/node-selection/defer
+
+selectors:
+  - name: nightly_core_marts
+    description: "Full nightly production build: seeds, snapshots, core & ops marts plus all upstream parents."
+    definition:
+      union:
+        - method: tag
+          value: marts
+          parents: true
+        - method: resource_type
+          value: snapshot
+
+  - name: hourly_logistics_sla
+    description: "Targeted hourly slice rebuilding ONLY the exact upstream lineage of the Delivery SLA Report."
+    definition:
+      method: exposure
+      value: delivery_sla_report
+      parents: true
+
+  - name: ci_slim_modified
+    description: "State-aware Slim CI selector: builds & tests ONLY modified models and their downstream children (pair with --defer --state)."
+    definition:
+      method: state
+      value: modified
+      children: true
