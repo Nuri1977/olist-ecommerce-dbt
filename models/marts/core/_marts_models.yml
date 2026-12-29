@@ -1,9 +1,12 @@
-# Lesson 21: Core Star-Schema Marts with Public Access & Domain Groups
-# Official docs (v1.12): https://docs.getdbt.com/docs/mesh/govern/model-access
+# Lesson 22: Model Contracts (enforced: true) & Model Versions (fct_orders v1 -> v2)
+# Official docs (v1.12):
+#   - https://docs.getdbt.com/docs/mesh/govern/model-contracts
+#   - https://docs.getdbt.com/docs/mesh/govern/model-versions
 
 models:
   - name: fct_orders
     description: "One row per Olist e-commerce order with item totals, pivoted payments, review scores, IBGE region, and delivery SLA bucket."
+    latest_version: 2
     config:
       group: core_commerce
       access: public
@@ -21,6 +24,16 @@ models:
         description: "Operational delivery SLA classification produced by delivery_status_bucket macro."
         data_tests:
           - not_null
+    versions:
+      - v: 1
+        deprecation_date: "2027-06-01"
+      - v: 2
+        columns:
+          - include: all
+          - name: net_order_value_brl
+            description: "Added in v2: items_subtotal_brl + freight_total_brl."
+            data_tests:
+              - not_null
 
   - name: fct_order_items
     description: "Line-item grain fact table (order_id + order_item_id) keyed by dbt_utils order_item_sk and enriched with English product category and delivery SLA bucket."
@@ -75,17 +88,45 @@ models:
           - not_null
 
   - name: dim_sellers
-    description: "Active Olist seller dimension powered by sellers_snapshot (dbt_valid_to is null) and br_state_regions."
+    description: "Contracted active Olist seller dimension powered by sellers_snapshot (dbt_valid_to is null) and br_state_regions."
     config:
       group: logistics
       access: public
+      contract:
+        enforced: true
     columns:
       - name: seller_id
+        data_type: varchar
         description: "Primary key for each active seller."
         data_tests:
           - unique
           - not_null
+      - name: seller_zip_code_prefix
+        data_type: varchar
+        description: "5-digit Brazilian zip prefix."
+      - name: seller_city
+        data_type: varchar
+        description: "Normalized lowercase seller city."
+      - name: seller_state
+        data_type: varchar
+        description: "Two-letter Brazilian state code (UF)."
+      - name: seller_state_name
+        data_type: varchar
+        description: "Full Brazilian state name."
       - name: seller_region
+        data_type: varchar
         description: "Brazilian IBGE geographic region (Southeast, South, Northeast, Center-West, North)."
         data_tests:
           - not_null
+      - name: total_orders_fulfilled
+        data_type: bigint
+        description: "Distinct orders fulfilled by this seller."
+      - name: total_items_sold
+        data_type: bigint
+        description: "Total line items sold by this seller."
+      - name: total_gmv_brl
+        data_type: decimal(38,2)
+        description: "Total item GMV in BRL."
+      - name: total_freight_brl
+        data_type: decimal(38,2)
+        description: "Total freight billed in BRL."
