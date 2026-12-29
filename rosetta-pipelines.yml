@@ -1,0 +1,39 @@
+# Lesson 24 (Course Finale): Rosetta Cloud Pipelines Production Orchestration
+# Connected directly from Rosetta DBT Studio -> Databricks Free Edition (Unity Catalog + Delta Lake)
+# Zero GitHub Actions YAML boilerplate — native dbt selectors, encrypted env_var() vault & auto-published dbt Docs!
+
+version: 1
+project: olist_ecommerce
+target: prod
+
+environment:
+  DBT_ENV_LABEL: prod_databricks
+  # Encrypted secrets configured inside Rosetta Cloud Pipelines Vault:
+  # - DATABRICKS_HOST
+  # - DATABRICKS_HTTP_PATH
+  # - DATABRICKS_TOKEN
+
+pipelines:
+  - name: hourly_logistics_sla_refresh
+    description: "Hourly targeted refresh for Delivery SLA & Review Impact Report."
+    schedule: "0 * * * *"
+    steps:
+      - dbt deps
+      - dbt source freshness
+      - dbt build --selector hourly_logistics_sla --target prod
+
+  - name: nightly_full_olist_warehouse
+    description: "Nightly full production build: snapshots, incremental core & ops marts, Delta OPTIMIZE hooks & static dbt Docs catalog."
+    schedule: "0 2 * * *"
+    steps:
+      - dbt deps
+      - dbt snapshot --target prod
+      - dbt build --selector nightly_core_marts --target prod
+      - dbt docs generate --static --target prod
+
+  - name: pr_slim_ci_validation
+    description: "State-aware Slim CI triggered on Pull Requests: builds & tests ONLY modified models + children against prod state."
+    trigger: pull_request
+    steps:
+      - dbt deps
+      - dbt build --selector ci_slim_modified --defer --state ./prod-artifacts --target prod
