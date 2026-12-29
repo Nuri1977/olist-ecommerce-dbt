@@ -1,8 +1,11 @@
-# Lesson 17: Ops Incremental Marts Properties & dbt v1.12 Data Tests
+# Lesson 21: Ops Incremental Marts with Public Access & Domain Groups
 
 models:
   - name: agg_daily_category_sales
     description: "Daily GMV and volume rollup by English product category built with incremental_strategy='delete+insert'."
+    config:
+      group: core_commerce
+      access: public
     columns:
       - name: daily_category_key
         description: "Composite primary key (order_date | product_category_en)."
@@ -16,6 +19,9 @@ models:
 
   - name: agg_seller_delivery_sla
     description: "Seller-level on-time delivery SLA rate, severely-late count, review score, and GMV built with incremental_strategy='merge'."
+    config:
+      group: logistics
+      access: public
     columns:
       - name: seller_id
         description: "Primary key for each active seller."
