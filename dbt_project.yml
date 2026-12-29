@@ -50,3 +50,8 @@ on-run-start:
   - "{{ log_run_audit(stage='on_run_start') }}"
 on-run-end:
   - "{{ log_run_audit(stage='on_run_end') }}"
+
+# Lesson 19: Project variables (override anytime via --vars '{"min_order_date": "2018-01-01"}')
+vars:
+  min_order_date: '2016-01-01'
+  late_delivery_sla_days: 3
