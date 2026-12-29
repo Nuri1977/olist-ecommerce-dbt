@@ -1,4 +1,4 @@
-# Lesson 14: dbt Exposures — Tracking Downstream BI Dashboards in Your Lineage Graph
+# Lesson 21: Exposures Updated to Consume Public Marts (Never Private Intermediates!)
 # Official docs (v1.12): https://docs.getdbt.com/docs/build/exposures
 
 exposures:
@@ -10,11 +10,11 @@ exposures:
     description: >
       Weekly leadership dashboard tracking Gross Merchandise Value (GMV),
       average order value (AOV), payment method mix, and installment trends
-      across all Brazilian states.
+      across all Brazilian states — powered exclusively by public core marts.
     depends_on:
-      - ref('stg_orders')
-      - ref('stg_order_items')
-      - ref('int_order_payments_pivoted')
+      - ref('fct_orders')
+      - ref('fct_order_items')
+      - ref('agg_daily_category_sales')
     owner:
       name: "Core Commerce Analytics Team"
       email: "commerce-analytics@olist-demo.example"
@@ -29,9 +29,9 @@ exposures:
       (delivery_sla_bucket) against 1-to-5 customer review scores and seller
       headquarters geography over time.
     depends_on:
-      - ref('stg_orders')
-      - ref('stg_order_reviews')
-      - ref('sellers_snapshot')
+      - ref('fct_orders')
+      - ref('agg_seller_delivery_sla')
+      - ref('dim_sellers')
     owner:
       name: "Fulfillment & Carrier SLA Team"
       email: "logistics-ops@olist-demo.example"

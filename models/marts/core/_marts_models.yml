@@ -1,9 +1,12 @@
-# Lesson 15: Core Star-Schema Marts Properties & dbt v1.12 Data Tests
-# Official docs: https://docs.getdbt.com/best-practices/how-we-structure/4-marts
+# Lesson 21: Core Star-Schema Marts with Public Access & Domain Groups
+# Official docs (v1.12): https://docs.getdbt.com/docs/mesh/govern/model-access
 
 models:
   - name: fct_orders
     description: "One row per Olist e-commerce order with item totals, pivoted payments, review scores, IBGE region, and delivery SLA bucket."
+    config:
+      group: core_commerce
+      access: public
     columns:
       - name: order_id
         description: "Primary key for each order."
@@ -21,6 +24,9 @@ models:
 
   - name: fct_order_items
     description: "Line-item grain fact table (order_id + order_item_id) keyed by dbt_utils order_item_sk and enriched with English product category and delivery SLA bucket."
+    config:
+      group: core_commerce
+      access: public
     columns:
       - name: order_item_sk
         description: "Deterministic MD5 surrogate key generated via dbt_utils.generate_surrogate_key(['order_id', 'order_item_id'])."
@@ -46,6 +52,9 @@ models:
 
   - name: dim_customers
     description: '{{ doc("customer_identity") }}'
+    config:
+      group: core_commerce
+      access: public
     columns:
       - name: customer_unique_id
         description: "True cross-order customer identifier (deduplicated from per-order customer_id)."
@@ -55,6 +64,9 @@ models:
 
   - name: dim_products
     description: "Product catalog dimension with English translated categories and sales rollups."
+    config:
+      group: core_commerce
+      access: public
     columns:
       - name: product_id
         description: "Primary key for each product."
@@ -64,6 +76,9 @@ models:
 
   - name: dim_sellers
     description: "Active Olist seller dimension powered by sellers_snapshot (dbt_valid_to is null) and br_state_regions."
+    config:
+      group: logistics
+      access: public
     columns:
       - name: seller_id
         description: "Primary key for each active seller."
