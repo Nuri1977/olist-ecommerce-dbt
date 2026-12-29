@@ -7,6 +7,7 @@
         materialized='incremental',
         incremental_strategy='merge',
         unique_key='seller_id',
+        alias='seller_delivery_sla_scorecard',
         on_schema_change='append_new_columns'
     )
 }}
