@@ -96,25 +96,25 @@ models:
         enforced: true
     columns:
       - name: seller_id
-        data_type: varchar
+        data_type: string
         description: "Primary key for each active seller."
         data_tests:
           - unique
           - not_null
       - name: seller_zip_code_prefix
-        data_type: varchar
+        data_type: string
         description: "5-digit Brazilian zip prefix."
       - name: seller_city
-        data_type: varchar
+        data_type: string
         description: "Normalized lowercase seller city."
       - name: seller_state
-        data_type: varchar
+        data_type: string
         description: "Two-letter Brazilian state code (UF)."
       - name: seller_state_name
-        data_type: varchar
+        data_type: string
         description: "Full Brazilian state name."
       - name: seller_region
-        data_type: varchar
+        data_type: string
         description: "Brazilian IBGE geographic region (Southeast, South, Northeast, Center-West, North)."
         data_tests:
           - not_null

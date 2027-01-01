@@ -5,7 +5,7 @@
 {{
     config(
         materialized='incremental',
-        incremental_strategy='delete+insert',
+        incremental_strategy='merge' if target.type == 'databricks' else 'delete+insert',
         unique_key='daily_category_key',
         on_schema_change='append_new_columns'
     )
@@ -22,14 +22,14 @@ with items as (
     from {{ ref('fct_order_items') }}
     {% if is_incremental() %}
     where cast(order_purchased_at as date) >= (
-        select coalesce(max(order_date), date '1900-01-01') - interval '3 days'
+        select {{ dbt.dateadd('day', -3, "coalesce(max(order_date), date '1900-01-01')") }}
         from {{ this }}
     )
     {% endif %}
 )
 
 select
-    cast(order_date as varchar) || '|' || product_category_en as daily_category_key,
+    cast(order_date as string) || '|' || product_category_en as daily_category_key,
     order_date,
     product_category_en,
     count(distinct order_id) as order_count,

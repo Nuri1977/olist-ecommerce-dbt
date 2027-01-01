@@ -8,7 +8,7 @@ with source as (
 
 deduplicated as (
     select
-        cast(geolocation_zip_code_prefix as varchar) as zip_code_prefix,
+        cast(geolocation_zip_code_prefix as string) as zip_code_prefix,
         round(avg(cast(geolocation_lat as double)), 6) as avg_latitude,
         round(avg(cast(geolocation_lng as double)), 6) as avg_longitude,
         min(lower(trim(geolocation_city))) as city,

@@ -25,17 +25,17 @@ top_categories as (
 
 select
     'EXECUTIVE_SUMMARY' as section,
-    cast(total_orders as varchar) as metric_1,
-    cast(unique_customers as varchar) as metric_2,
-    cast(total_gmv_brl as varchar) as metric_3,
-    cast(avg_order_value_brl as varchar) as metric_4,
-    cast(avg_review_score as varchar) as metric_5,
-    cast(on_time_rate_pct as varchar) as metric_6
+    cast(total_orders as string) as metric_1,
+    cast(unique_customers as string) as metric_2,
+    cast(total_gmv_brl as string) as metric_3,
+    cast(avg_order_value_brl as string) as metric_4,
+    cast(avg_review_score as string) as metric_5,
+    cast(on_time_rate_pct as string) as metric_6
 from kpis
 union all
 select
     'TOP_CATEGORY:' || product_category_en as section,
-    cast(items_sold as varchar) as metric_1,
-    cast(category_gmv_brl as varchar) as metric_2,
+    cast(items_sold as string) as metric_1,
+    cast(category_gmv_brl as string) as metric_2,
     null, null, null, null
 from top_categories

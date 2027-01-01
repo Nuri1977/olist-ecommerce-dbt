@@ -10,13 +10,13 @@ seeds:
     description: "Official Olist lookup mapping 71 Portuguese product categories to English names (joined in stg_products via ref())."
     config:
       column_types:
-        product_category_name: varchar
-        product_category_name_english: varchar
+        product_category_name: string
+        product_category_name_english: string
 
   - name: br_state_regions
     description: "All 27 Brazilian states (26 states + Distrito Federal) mapped to the 5 official IBGE geographic regions for regional shipping SLA analytics."
     config:
       column_types:
-        state_code: varchar
-        state_name: varchar
-        region_name: varchar
+        state_code: string
+        state_name: string
+        region_name: string

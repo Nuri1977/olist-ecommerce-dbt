@@ -6,8 +6,8 @@
     case
         when {{ delivered_col }} is null then 'undelivered'
         when cast({{ delivered_col }} as timestamp) <= cast({{ estimated_col }} as timestamp) then 'on_time_or_early'
-        when datediff('day', cast({{ estimated_col }} as timestamp), cast({{ delivered_col }} as timestamp)) <= 3 then 'late_1_to_3_days'
-        when datediff('day', cast({{ estimated_col }} as timestamp), cast({{ delivered_col }} as timestamp)) <= 7 then 'late_4_to_7_days'
+        when {{ dbt.datediff("cast(" ~ estimated_col ~ " as timestamp)", "cast(" ~ delivered_col ~ " as timestamp)", "day") }} <= 3 then 'late_1_to_3_days'
+        when {{ dbt.datediff("cast(" ~ estimated_col ~ " as timestamp)", "cast(" ~ delivered_col ~ " as timestamp)", "day") }} <= 7 then 'late_4_to_7_days'
         else 'severely_late_8_plus_days'
     end
 {% endmacro %}
